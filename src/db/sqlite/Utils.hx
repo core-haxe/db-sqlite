@@ -1,5 +1,6 @@
 package db.sqlite;
 
+import sqlite.SqliteResult;
 import promises.Promise;
 import sqlite.Database as NativeDatabase;
 import sqlite.SqliteError;
@@ -28,7 +29,7 @@ class Utils {
             #if (cpp || !sys)
 
             var tablesWithAutoIncrement:Array<String> = [];
-            db.all("SELECT * FROM SQLITE_SEQUENCE").then(results -> {
+            selectFromSequenceTable(db).then(results -> {
                 for (r in results.data) {
                     tablesWithAutoIncrement.push(r.name);
                 }
@@ -71,7 +72,7 @@ class Utils {
             #else // good old sys db cant use "SQL_LIST_TABLES_AND_FIELDS" because "reasons" so we'll manually parse the reasults of "SELECT * FROM sqlite_master"
 
             var tablesWithAutoIncrement:Array<String> = [];
-            db.all("SELECT * FROM SQLITE_SEQUENCE").then(results -> {
+            selectFromSequenceTable(db).then(results -> {
                 for (r in results.data) {
                     tablesWithAutoIncrement.push(r.name);
                 }
@@ -136,6 +137,16 @@ class Utils {
             });
 
             #end
+        });
+    }
+
+    private static function selectFromSequenceTable(db:NativeDatabase):Promise<SqliteResult<Array<Dynamic>>> {
+        return new Promise((resolve, reject) -> {
+            db.all("SELECT * FROM SQLITE_SEQUENCE").then(result -> {
+                resolve(result);
+            }, error -> {
+                resolve(new SqliteResult(db, []));
+            });
         });
     }
 
